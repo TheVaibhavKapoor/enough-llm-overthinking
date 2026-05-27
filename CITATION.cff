@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "Enough: How Much Do Small Reasoning Models Overthink, and Can a Churn-Adaptive Stopping Rule Fix It?"
+authors:
+  - family-names: Kapoor
+    given-names: Vaibhav
+year: 2026
+url: "https://github.com/TheVaibhavKapoor/enough-llm-overthinking"
+license: MIT

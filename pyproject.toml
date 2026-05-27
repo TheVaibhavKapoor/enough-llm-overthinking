@@ -1,0 +1,15 @@
+[project]
+name = "enough-llm-overthinking"
+version = "0.1.0"
+description = "Measure LLM overthinking and stop reasoning models once their answer has settled."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+dependencies = ["numpy>=2.0", "math-verify==0.8.0"]
+keywords = ["llm", "reasoning", "overthinking", "early-stopping", "chain-of-thought", "efficient-inference", "qwen3", "deepseek-r1"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "matplotlib>=3.8"]
+
+[tool.setuptools]
+packages = ["enough"]
