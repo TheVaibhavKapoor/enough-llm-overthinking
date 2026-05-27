@@ -1,0 +1,114 @@
+<p align="center">
+  <img src="assets/logo.svg" alt="Enough" width="520">
+</p>
+
+<p align="center">
+  <b>Reasoning models keep thinking long after they've found the answer.<br>Enough measures how much, and tests a rule that stops them.</b>
+</p>
+
+<p align="center">
+  <a href="paper/paper.pdf"><img alt="Paper" src="https://img.shields.io/badge/paper-PDF-FF6B4A"></a>
+  <a href="https://colab.research.google.com/github/TheVaibhavKapoor/enough-llm-overthinking/blob/main/notebooks/enough_colab_demo.ipynb"><img alt="Open in Colab" src="https://colab.research.google.com/assets/colab-badge.svg"></a>
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-0B1020">
+  <img alt="Python" src="https://img.shields.io/badge/python-3.10%2B-3B5B92">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-8%20passing-2EA043">
+</p>
+
+<p align="center">
+  <a href="assets/enough-launch.mp4"><img src="assets/enough-launch.jpg" width="720" alt="Watch the 20-second launch video"></a><br>
+  <sub>▶ Click to watch the 20-second launch video</sub>
+</p>
+
+---
+
+## The problem: overthinking
+
+Reasoning LLMs (o1, DeepSeek-R1, Qwen3 thinking mode) write a long chain of thought before answering. On easy questions most of it is wasted: they find the answer, then keep re-checking it. You pay for every one of those tokens in money, latency and energy.
+
+This is problem **#1** in my series on 100 open problems in AI.
+
+## What we found
+
+We analysed **8,480 public reasoning traces** from four small open models (Qwen3-0.6B, 1.7B, 4B and DeepSeek-R1-Distill-Qwen-1.5B) on GSM8K, MATH-500 and AIME. In these traces the model's current answer was probed every ~128 thinking tokens.
+
+| | Qwen3-0.6B | Qwen3-1.7B | Qwen3-4B | R1-Distill-1.5B |
+|---|---|---|---|---|
+| Thinking after the answer had already settled (correct traces) | **50%** | **65%** | **70%** | **58%** |
+| Saving if you could stop exactly at that point (oracle) | 39% | 53% | 60% | 45% |
+| Saving with the best label-free rule, ≤2 pts accuracy loss (held-out) | 26% | 14% | 18% | 32% |
+| Saving with **Enough** (≤2 pts) | 13% | 8% | 15% | 32% |
+
+* **Overthinking is big, and bigger models do it more.** Half to 70% of thinking happens after the final answer has appeared and stopped changing.
+* **The obvious fix leaves most of the saving on the table.** In 34–46% of traces the model agrees with itself three probes in a row on an answer it later abandons. We call this *premature agreement*, and it makes every "stop when the answer stops changing" rule conservative.
+* **Our churn-adaptive rule did not beat the best simple baseline overall** (tie on R1-Distill, worse on Qwen3). We report that plainly. It does spend **53–133 fewer tokens per problem on easy problems** than the best baseline (significant on 3 of 4 models, post hoc). Its weakness is hard problems, where it keeps thinking.
+
+Full details, with confidence intervals, are in the [paper](paper/paper.pdf) ([markdown](paper/paper.md)).
+
+<p align="center"><img src="paper/figures/fig1_settle.png" width="720" alt="Share of thinking after the answer settled"></p>
+
+## The Enough rule
+
+Every ~128 thinking tokens, force the model to box its current answer. Stop thinking when
+
+```
+consecutive agreeing probes  >=  min(kmax, k0 + floor(alpha × answer_switches_so_far))
+and   probability of the probed answer  >=  tau
+```
+
+A model that settles quickly can stop after `k0` agreeing probes. A model that keeps changing its mind has to show longer agreement first.
+
+```python
+from enough.controller import EnoughController
+
+ctl = EnoughController(k0=2, alpha=1.0, tau=0.5, kmax=10)
+while thinking:
+    text += generate(128)                 # 128 more thinking tokens
+    answer, prob = probe(text)            # "</think> The final answer is \boxed{" + greedy decode
+    if ctl.update(answer, prob, n_tokens):
+        break                             # enough thinking; let the model answer
+```
+
+The online controller makes exactly the same decisions as the offline evaluator; a test checks this on 200 random traces.
+
+## Reproduce every number (CPU, ~2 minutes)
+
+```bash
+git clone https://github.com/TheVaibhavKapoor/enough-llm-overthinking
+cd enough-llm-overthinking
+pip install -r requirements.txt
+python -m pytest -q tests                  # 8 tests
+python scripts/run_experiments.py          # downloads the traces, writes results/results.json
+python scripts/make_figures.py             # paper/figures/*.png and results/tables.md
+```
+
+To try it live on a free GPU, open the [Colab notebook](notebooks/enough_colab_demo.ipynb). It runs Qwen3-0.6B with and without Enough. *(Not yet run end to end by the author; the paper's numbers come from the offline scripts.)*
+
+## Repository layout
+
+| Path | What it is |
+|---|---|
+| `enough/` | Loader, grader, stopping rules, cross-validated evaluation, online controller |
+| `scripts/` | `run_experiments.py` (all experiments), `make_figures.py` (figures and tables) |
+| `results/` | `results.json` (every number) and `tables.md` |
+| `paper/` | The research paper (Markdown, HTML, PDF) and figures |
+| `literature/` | Review of the 5 key papers on overthinking and early exit |
+| `notebooks/` | Colab live demo |
+| `assets/` | Logo, launch video |
+| `video/` | Source of the launch video (HTML scenes, synthesized soundtrack, render script), made with the [/brag](https://github.com/latent-spaces/brag) workflow |
+
+## Data and credit
+
+The traces come from Liu Xuanzhi's [*Settled but Still Thinking*](https://github.com/bob0612/small-lrm-overthinking), pinned to commit `021b621`. That repository has no license, so the data is downloaded at run time and not copied here. All code in this repository was written independently. Related work: Chen et al. 2024 (overthinking), Wang et al. 2025 (underthinking), Sui et al. 2025 (survey), Yang et al. 2025 (DEER), and Fu et al. 2024 (Certaindex/Dynasor). See [`literature/`](literature/README.md).
+
+## Citation
+
+```bibtex
+@misc{kapoor2026enough,
+  title  = {Enough: How Much Do Small Reasoning Models Overthink, and Can a Churn-Adaptive Stopping Rule Fix It?},
+  author = {Kapoor, Vaibhav},
+  year   = {2026},
+  url    = {https://github.com/TheVaibhavKapoor/enough-llm-overthinking}
+}
+```
+
+Built with substantial help from an AI assistant (Claude, Anthropic). Every number comes from the scripts in this repository. MIT licensed.
