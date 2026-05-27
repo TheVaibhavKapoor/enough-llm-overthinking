@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+  :root { --ink:#0B1020; --amber:#FFB547; --coral:#FF6B4A; --muted:#8A93A8; --line:#1E2640; }
+  html,body { margin:0; width:1920px; height:1080px; overflow:hidden; background:var(--ink); }
+  body { font-family: Inter, sans-serif; color:#fff; }
+  .scene { position:absolute; inset:0; display:none; }
+  .mono { font-family: "JetBrains Mono", monospace; }
+  .center { position:absolute; left:0; right:0; text-align:center; }
+  .grad { background:linear-gradient(90deg,var(--amber),var(--coral)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .glow { position:absolute; width:1400px; height:1400px; left:260px; top:-160px; border-radius:50%;
+          background:radial-gradient(circle, rgba(255,107,74,0.10), rgba(11,16,32,0) 60%); }
+  /* scene 1 */
+  #s1 .stream { position:absolute; left:160px; top:110px; width:1600px; font-size:30px; line-height:44px; color:#8A93A8; white-space:pre; }
+  #s1 .counter { position:absolute; right:160px; top:110px; font-size:44px; color:var(--muted); }
+  #s1 .counter b { color:#fff; font-size:64px; }
+  #s1 .hook { top:780px; font-size:88px; font-weight:800; letter-spacing:-2px; }
+  /* scene 2 */
+  .axis { position:absolute; left:160px; width:1600px; height:4px; background:var(--line); top:560px; border-radius:2px; }
+  .dot { position:absolute; width:26px; height:26px; border-radius:50%; top:547px; margin-left:-13px; }
+  .lab { position:absolute; top:480px; font-size:30px; transform:translateX(-50%); }
+  .tick { position:absolute; top:610px; font-size:24px; color:var(--muted); transform:translateX(-50%); }
+  .waste { position:absolute; top:540px; height:44px; border-radius:22px;
+           background:linear-gradient(90deg, rgba(255,181,71,0.25), rgba(255,107,74,0.45)); }
+  #s2 .title { top:170px; font-size:44px; color:var(--muted); }
+  #s2 .big { top:720px; font-size:84px; font-weight:800; letter-spacing:-2px; }
+  /* scene 3 */
+  #s3 .title { top:120px; font-size:40px; color:var(--muted); }
+  .bar { position:absolute; bottom:300px; width:220px; border-radius:18px 18px 6px 6px;
+         background:linear-gradient(180deg,var(--amber),var(--coral)); }
+  .barv { position:absolute; width:220px; text-align:center; font-size:64px; font-weight:800; }
+  .barl { position:absolute; width:300px; text-align:center; bottom:240px; font-size:28px; color:var(--muted); }
+  #s3 .foot { top:880px; font-size:44px; font-weight:600; }
+  /* scene 4 */
+  .chip { position:absolute; top:430px; width:170px; height:120px; border-radius:24px; font-size:60px; font-weight:800;
+          display:flex; align-items:center; justify-content:center; font-family:"JetBrains Mono",monospace; }
+  #s4 .title { top:200px; font-size:40px; color:var(--muted); }
+  #s4 .big { top:690px; font-size:76px; font-weight:800; letter-spacing:-2px; }
+  /* scene 5 */
+  #s5 .code { position:absolute; left:260px; top:230px; width:1400px; padding:50px 60px; border-radius:28px;
+              background:#121935; border:2px solid var(--line); font-size:40px; line-height:64px; }
+  #s5 .l1 { top:700px; font-size:58px; font-weight:700; }
+  #s5 .l2 { top:800px; font-size:58px; font-weight:700; }
+  /* scene 6 */
+  #s6 .logo { position:absolute; left:50%; top:300px; transform:translateX(-50%); }
+  #s6 .tag { top:620px; font-size:48px; color:#fff; font-weight:600; }
+  #s6 .url { top:740px; font-size:40px; color:var(--amber); }
+</style></head>
+<body>
+<div class="glow"></div>
+
+<div class="scene" id="s1">
+  <div class="stream mono" id="stream"></div>
+  <div class="counter mono">tokens <b id="count">0</b></div>
+  <div class="center hook" id="hook">It found the answer at token <span class="grad">586</span>.</div>
+</div>
+
+<div class="scene" id="s2">
+  <div class="center title">Qwen3-1.7B · GSM8K problem #0 · its answer, probed every ~128 tokens</div>
+  <div class="axis"></div>
+  <div class="waste" id="waste"></div>
+  <div id="probes"></div>
+  <div class="center big" id="s2big"><span class="grad">73%</span> of its thinking came after.</div>
+</div>
+
+<div class="scene" id="s3">
+  <div class="center title">8,480 reasoning traces · 4 open models · GSM8K, MATH-500, AIME</div>
+  <div id="bars"></div>
+  <div class="center foot" id="s3foot">of thinking happens <span class="grad">after the answer has settled</span>.</div>
+</div>
+
+<div class="scene" id="s4">
+  <div class="center title">The catch · Qwen3-4B · GSM8K problem #587</div>
+  <div id="chips"></div>
+  <div class="center big" id="s4big">1 in 3 traces agree on an answer <span class="grad">they later drop</span>.</div>
+</div>
+
+<div class="scene" id="s5">
+  <div class="code mono" id="code"><span style="color:#8A93A8"># Enough: stop when the answer has settled</span><br>
+stop = agreeing_probes &gt;= <span style="color:#FFB547">k0 + α · switches</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;and answer_confidence &gt;= τ</div>
+  <div class="center l1" id="l1">Settles fast? <span class="grad">Stop.</span></div>
+  <div class="center l2" id="l2">Keeps changing its mind? <span class="grad">Keep thinking.</span></div>
+</div>
+
+<div class="scene" id="s6">
+  <div class="logo" id="logo">
+    <svg width="760" height="190" viewBox="0 0 640 160"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB547"/><stop offset="1" stop-color="#FF6B4A"/></linearGradient></defs>
+      <rect x="8" y="8" width="144" height="144" rx="36" fill="#121935" stroke="#1E2640" stroke-width="3"/>
+      <circle id="d1" cx="44" cy="80" r="9" fill="#FFB547" opacity="0.35"/><circle id="d2" cx="70" cy="80" r="9" fill="#FFB547" opacity="0.6"/>
+      <circle id="d3" cx="96" cy="80" r="9" fill="#FFB547" opacity="0.85"/><rect id="bar" x="114" y="54" width="14" height="52" rx="7" fill="url(#g)"/>
+      <text x="182" y="112" font-family="Inter" font-size="86" font-weight="800" fill="#fff" letter-spacing="-2">Enough</text></svg>
+  </div>
+  <div class="center tag" id="tag">Paper · code · Colab. Open source.</div>
+  <div class="center url mono" id="url">github.com/TheVaibhavKapoor/enough-llm-overthinking</div>
+</div>
+
+<script>
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>{x=clamp(x);return 1-Math.pow(1-x,3);};
+const fade=(t,a,d=0.4)=>ease((t-a)/d);
+const $=id=>document.getElementById(id);
+const SC=[["s1",0,3.5],["s2",3.5,8],["s3",8,12],["s4",12,16],["s5",16,19.5],["s6",19.5,22]];
+
+// real data -------------------------------------------------------------
+const PROBES=[[128,'24'],[256,'20'],[322,'16'],[465,'16-3-4=9'],[586,'18'],[765,'18'],[862,'18'],[996,'18'],[1152,'18'],[1257,'18'],[1408,'18'],[1502,'18'],[1604,'18'],[1734,'18'],[1858,'18'],[2048,'18'],[2173,'18'],[2183,'18']];
+const BARS=[["Qwen3-0.6B",50.1],["Qwen3-1.7B",65.3],["Qwen3-4B",70.3],["R1-Distill-1.5B",58.4]];
+const CHIPS=[['90',0],['90',0],['90',0],['30',1],['30',1],['30',1]];
+const LINES=PROBES.slice(0,12).map(([t,a])=>`token ${String(t).padStart(5," ")}  →  current answer: ${a}`);
+
+// build static DOM ----------------------------------------------------------
+const X=t=>160+1600*t/2183;
+let h="";
+PROBES.forEach(([t,a],i)=>{
+  if(i===3)return; // the garbled probe is shown as part of the churn, label skipped
+  h+=`<div class="dot" id="pd${i}" style="left:${X(t)}px"></div>`;
+  if(i<=4||i===17) h+=`<div class="lab mono" id="pl${i}" style="left:${X(t)}px">${a}</div>`;
+});
+h+=`<div class="tick mono" style="left:${X(586)}px">586</div><div class="tick mono" style="left:${X(2183)}px">2,183</div>`;
+$("probes").innerHTML=h;
+let b="";
+BARS.forEach(([n,v],i)=>{const x=310+i*360;
+  b+=`<div class="bar" id="b${i}" style="left:${x}px"></div><div class="barv" id="bv${i}" style="left:${x}px"></div><div class="barl" style="left:${x-40}px">${n}</div>`;});
+$("bars").innerHTML=b;
+let c="";
+CHIPS.forEach(([a,ok],i)=>{const x=360+i*210;c+=`<div class="chip" id="c${i}" style="left:${x}px">${a}</div>`;});
+$("chips").innerHTML=c;
+
+function show(id,t,a,b){const el=$(id);const on=t>=a&&t<b;el.style.display=on?"block":"none";return on;}
+function set(el,o,dy=0,sc=1){el.style.opacity=o;el.style.transform=`translateY(${dy}px) scale(${sc})`;}
+
+window.renderAt=function(t){
+  // scene exits: content fades out over the last 0.3s before each cut
+  for(const [id,a,b] of SC){ if(show(id,t,a,b)){ const out=clamp((b-t)/0.3); $(id).style.opacity=(id==="s6")?1:out; } }
+  if(t<3.5){ // ---- scene 1
+    const n=Math.round(2183*ease(t/3.0)); $("count").textContent=n.toLocaleString("en-US");
+    const k=Math.min(LINES.length,Math.floor(t*4.2)+1);
+    $("stream").innerHTML=LINES.slice(0,k).map((l,i)=>`<div style="opacity:${i===k-1?clamp((t*4.2)%1*2):1}">${l}</div>`).join("");
+    $("stream").style.opacity=1-0.65*fade(t,0.5,0.5);
+    const e=fade(t,0.45,0.45); set($("hook"),e,30*(1-e));
+  } else if(t<8){ // ---- scene 2
+    const u=t-3.5;
+    PROBES.forEach(([pt,a],i)=>{ if(i===3)return; const appear=0.15+ (pt/2183)*1.6; const o=fade(u,appear,0.2);
+      const d=$("pd"+i); d.style.opacity=o; d.style.background = i<4 ? "#5B6478" : (i===4 ? "#FFB547" : "#FF6B4A");
+      d.style.transform=`scale(${0.6+0.4*o})`; const l=$("pl"+i); if(l){l.style.opacity=o; l.style.color=i<4?"#8A93A8":"#fff";} });
+    const w=fade(u,1.75,0.6); const x0=X(586), x1=X(2183);
+    $("waste").style.left=x0+"px"; $("waste").style.width=((x1-x0)*w)+"px"; $("waste").style.opacity=w;
+    const e=fade(u,1.8,0.45); set($("s2big"),e,30*(1-e));
+  } else if(t<12){ // ---- scene 3
+    const u=t-8;
+    BARS.forEach(([n,v],i)=>{ const g=ease((u-0.2-i*0.18)/0.9); const hgt=5.2*v*g;
+      $("b"+i).style.height=hgt+"px"; const bv=$("bv"+i); bv.style.bottom=(300+hgt+14)+"px"; bv.textContent=Math.round(v*g)+"%"; bv.style.opacity=g; });
+    const e=fade(u,1.2,0.45); set($("s3foot"),e,30*(1-e));
+  } else if(t<16){ // ---- scene 4
+    const u=t-12;
+    CHIPS.forEach(([a,ok],i)=>{ const at=0.1+i*0.28; const o=fade(u,at,0.25); const el=$("c"+i);
+      const flipped=i<3 && u>1.05; el.style.opacity=o*(flipped?0.45:1);
+      el.style.background= ok ? "linear-gradient(135deg,#FFB547,#FF6B4A)" : "#121935";
+      el.style.border= ok ? "none" : "2px solid #3B4566"; el.style.color= ok ? "#0B1020" : "#fff";
+      el.style.transform=`translateY(${20*(1-o)}px)`; el.style.textDecoration= flipped ? "line-through" : "none"; });
+    const e=fade(u,1.0,0.45); set($("s4big"),e,30*(1-e));
+  } else if(t<19.5){ // ---- scene 5
+    const u=t-16;
+    const c=fade(u,0.05,0.4); set($("code"),c,30*(1-c));
+    const a=fade(u,0.5,0.35); set($("l1"),a,24*(1-a));
+    const b2=fade(u,0.9,0.35); set($("l2"),b2,24*(1-b2));
+  } else { // ---- scene 6
+    const u=t-19.5;
+    const l=fade(u,0.05,0.45); set($("logo"),l,0,0.94+0.06*l); $("logo").style.transform=`translateX(-50%) scale(${0.94+0.06*l})`;
+    ["d1","d2","d3"].forEach((d,i)=>{ $(d).setAttribute("opacity", (0.35+0.25*i)*fade(u,0.1+i*0.12,0.2)); });
+    $("bar").setAttribute("opacity", fade(u,0.5,0.2));
+    const a=fade(u,0.6,0.35); set($("tag"),a,20*(1-a));
+    const b2=fade(u,0.8,0.35); set($("url"),b2,20*(1-b2));
+  }
+};
+renderAt(0);
+</script>
+</body></html>
