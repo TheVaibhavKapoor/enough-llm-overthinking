@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+  :root { --ink:#0B1020; --amber:#FFB547; --coral:#FF6B4A; --muted:#8A93A8; --line:#1E2640; --card:#121935; }
+  html,body { margin:0; width:1920px; height:1080px; overflow:hidden; background:var(--ink); }
+  body { font-family: Inter, sans-serif; color:#fff; }
+  .layer { position:absolute; inset:0; display:none; }
+  .mono { font-family: "JetBrains Mono", monospace; }
+  .center { position:absolute; left:0; right:0; text-align:center; }
+  .grad { background:linear-gradient(90deg,var(--amber),var(--coral)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .glow { position:absolute; width:1400px; height:1400px; left:260px; top:-200px; border-radius:50%;
+          background:radial-gradient(circle, rgba(255,107,74,0.10), rgba(11,16,32,0) 60%); }
+  .kicker { position:absolute; left:120px; top:70px; font-size:26px; letter-spacing:6px; font-weight:700; color:var(--amber); }
+  .kicker span { color:var(--muted); font-weight:500; }
+  .h1 { font-size:76px; font-weight:800; letter-spacing:-2px; }
+  .sub { position:absolute; left:160px; right:160px; bottom:56px; text-align:center; font-size:34px; line-height:46px;
+         color:#E6E9F2; font-weight:500; text-shadow:0 2px 12px rgba(0,0,0,.6); }
+  /* problem */
+  #log { position:absolute; left:160px; top:190px; font-size:30px; line-height:44px; color:var(--muted); white-space:pre; }
+  #counter { position:absolute; right:160px; top:170px; font-size:40px; color:var(--muted); }
+  #counter b { color:#fff; font-size:72px; }
+  .axis { position:absolute; left:160px; width:1600px; height:4px; background:var(--line); top:520px; border-radius:2px; }
+  .dot { position:absolute; width:26px; height:26px; border-radius:50%; top:507px; margin-left:-13px; }
+  .lab { position:absolute; top:440px; font-size:30px; transform:translateX(-50%); }
+  .tick { position:absolute; top:570px; font-size:24px; color:var(--muted); transform:translateX(-50%); }
+  #waste { position:absolute; top:500px; height:44px; border-radius:22px;
+           background:linear-gradient(90deg, rgba(255,181,71,0.25), rgba(255,107,74,0.45)); }
+  /* context */
+  .bar { position:absolute; bottom:330px; width:220px; border-radius:18px 18px 6px 6px; background:linear-gradient(180deg,var(--amber),var(--coral)); }
+  .barv { position:absolute; width:220px; text-align:center; font-size:60px; font-weight:800; }
+  .barl { position:absolute; width:300px; text-align:center; bottom:280px; font-size:28px; color:var(--muted); }
+  .chip { position:absolute; top:380px; width:170px; height:120px; border-radius:24px; font-size:60px; font-weight:800;
+          display:flex; align-items:center; justify-content:center; font-family:"JetBrains Mono",monospace; }
+  /* solution */
+  #code { position:absolute; left:260px; top:220px; width:1400px; padding:46px 60px; border-radius:28px; box-sizing:border-box;
+          background:var(--card); border:2px solid var(--line); font-size:38px; line-height:60px; }
+  .probe-row { position:absolute; left:260px; top:600px; width:1400px; height:120px; }
+  .pchip { position:absolute; top:0; width:106px; height:84px; border-radius:18px; font-size:40px; font-weight:800;
+           display:flex; align-items:center; justify-content:center; font-family:"JetBrains Mono",monospace; }
+  .verdict { position:absolute; font-size:44px; font-weight:700; white-space:nowrap; }
+  /* results */
+  .rbar { position:absolute; width:80px; border-radius:10px 10px 4px 4px; }
+  .rlab { position:absolute; width:240px; text-align:center; font-size:26px; color:var(--muted); top:812px; }
+  .rval { position:absolute; width:80px; text-align:center; font-size:26px; font-weight:700; }
+  .legend { position:absolute; top:190px; right:200px; font-size:26px; color:#cfd4e2; }
+  .legend i { display:inline-block; width:22px; height:22px; border-radius:6px; margin:0 10px -3px 28px; }
+  #stat { position:absolute; left:0; right:0; top:330px; text-align:center; }
+  /* outro */
+  #logo { position:absolute; left:50%; top:280px; transform:translateX(-50%); }
+</style></head>
+<body>
+<div class="glow"></div>
+
+<!-- ============ 1. PROBLEM ============ -->
+<div class="layer" id="problem">
+  <div class="kicker">01 &nbsp;THE PROBLEM</div>
+  <div id="p_a">
+    <div id="log" class="mono"></div>
+    <div id="counter" class="mono">thinking tokens &nbsp;<b id="count">0</b></div>
+    <div class="center h1" id="p_q" style="top:690px">They don't know <span class="grad">when to stop</span>.</div>
+  </div>
+  <div id="p_b">
+    <div class="center" style="top:250px;font-size:36px;color:var(--muted)">Qwen3-1.7B · GSM8K problem #0 · its answer, probed every ~128 tokens</div>
+    <div class="axis"></div><div id="waste"></div><div id="probes"></div>
+    <div class="center h1" id="p_73" style="top:680px"><span class="grad">73%</span> of its thinking came after.</div>
+  </div>
+</div>
+
+<!-- ============ 2. CONTEXT ============ -->
+<div class="layer" id="context">
+  <div class="kicker">02 &nbsp;THE CONTEXT</div>
+  <div id="c_a">
+    <div class="center" style="top:170px;font-size:36px;color:var(--muted)">8,480 reasoning traces · 4 open models · GSM8K, MATH-500, AIME</div>
+    <div id="bars"></div>
+    <div class="center" id="c_foot" style="top:800px;font-size:42px;font-weight:600">of thinking happens <span class="grad">after the answer has settled</span></div>
+  </div>
+  <div id="c_b">
+    <div class="center" style="top:220px;font-size:36px;color:var(--muted)">But stopping early is risky · Qwen3-4B · GSM8K problem #587</div>
+    <div id="chips"></div>
+    <div class="center h1" id="c_1in3" style="top:600px">1 in 3 traces agree on an answer <span class="grad">they later drop</span>.</div>
+  </div>
+</div>
+
+<!-- ============ 3. SOLUTION ============ -->
+<div class="layer" id="solution">
+  <div class="kicker">03 &nbsp;THE SOLUTION <span>· ENOUGH</span></div>
+  <div id="code" class="mono"><span style="color:#8A93A8"># every ~128 tokens: probe the current answer</span><br>
+stop = agreeing_probes &gt;= <span style="color:#FFB547">k0 + α · answer_switches</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;and answer_confidence &gt;= τ</div>
+  <div class="probe-row" id="rowA"></div>
+  <div class="probe-row" id="rowB" style="top:770px"></div>
+</div>
+
+<!-- ============ 4. RESULTS ============ -->
+<div class="layer" id="results">
+  <div class="kicker">04 &nbsp;THE RESULTS</div>
+  <div id="r_a">
+    <div class="center" style="top:130px;font-size:34px;color:var(--muted)">Held-out token savings by difficulty · mean over 4 models · accuracy within 2 points</div>
+    <div class="legend"><i style="background:#3B5B92"></i>Best simple rule<i style="background:linear-gradient(135deg,#FFB547,#FF6B4A)"></i>Enough</div>
+    <div id="rchart"></div>
+  </div>
+  <div id="r_b">
+    <div id="stat"><div class="h1" style="font-size:120px"><span class="grad">8–32%</span></div>
+      <div style="font-size:48px;font-weight:600;margin-top:10px">fewer tokens · accuracy within 2 points</div>
+      <div style="font-size:34px;color:var(--muted);margin-top:40px">Not a win everywhere. The paper shows exactly where.</div></div>
+  </div>
+</div>
+
+<!-- ============ 5. OUTRO ============ -->
+<div class="layer" id="outro">
+  <div id="logo">
+    <svg width="760" height="190" viewBox="0 0 640 160"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB547"/><stop offset="1" stop-color="#FF6B4A"/></linearGradient></defs>
+      <rect x="8" y="8" width="144" height="144" rx="36" fill="#121935" stroke="#1E2640" stroke-width="3"/>
+      <circle id="d1" cx="44" cy="80" r="9" fill="#FFB547"/><circle id="d2" cx="70" cy="80" r="9" fill="#FFB547"/>
+      <circle id="d3" cx="96" cy="80" r="9" fill="#FFB547"/><rect id="sbar" x="114" y="54" width="14" height="52" rx="7" fill="url(#g)"/>
+      <text x="182" y="112" font-family="Inter" font-size="86" font-weight="800" fill="#fff" letter-spacing="-2">Enough</text></svg>
+  </div>
+  <div class="center" id="o_tag" style="top:560px;font-size:46px;font-weight:600">Stop thinking once the answer has settled.</div>
+  <div class="center" id="o_pc" style="top:660px;font-size:36px;color:var(--muted)">Paper · code · Colab. Open source.</div>
+  <div class="center mono" id="o_url" style="top:740px;font-size:38px;color:var(--amber)">github.com/TheVaibhavKapoor/enough-llm-overthinking</div>
+</div>
+
+<div class="sub" id="sub"></div>
+
+<script>
+const TL = /*TIMELINE*/null;
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>{x=clamp(x);return 1-Math.pow(1-x,3);};
+const fi=(t,a,d=0.45)=>ease((t-a)/d);                 // fade in starting at a
+const $=id=>document.getElementById(id);
+function set(el,o,dy=0){el.style.opacity=o;el.style.transform=`translateY(${dy}px)`;}
+function rise(el,t,a,d=0.45){const e=fi(t,a,d);set(el,e,26*(1-e));return e;}
+// group visible from a to b, with 0.3 s fade out before b
+function group(el,t,a,b){const on=t>=a&&t<b;el.style.display=on?"block":"none";if(on)el.style.opacity=Math.min(fi(t,a,0.3),clamp((b-t)/0.3));return on;}
+
+// ---------- real data ----------
+const PROBES=[[128,'24'],[256,'20'],[322,'16'],[465,'16-3-4=9'],[586,'18'],[765,'18'],[862,'18'],[996,'18'],[1152,'18'],[1257,'18'],[1408,'18'],[1502,'18'],[1604,'18'],[1734,'18'],[1858,'18'],[2048,'18'],[2173,'18'],[2183,'18']];
+const BARS=[["Qwen3-0.6B",50.1],["Qwen3-1.7B",65.3],["Qwen3-4B",70.3],["R1-Distill-1.5B",58.4]];
+const CHIPS=[['90',0],['90',0],['90',0],['30',1],['30',1],['30',1]];
+// held-out savings at 2-point tolerance, mean over 4 models (results/results.json)
+const RES=[["GSM8K",19.5,23.6],["MATH L1-2",22.3,27.7],["MATH L3-4",25.7,18.5],["MATH L5",25.6,13.6],["AIME",16.1,-1.9]];
+
+// ---------- static DOM ----------
+const X=t=>160+1600*t/2183;
+let h="";
+PROBES.forEach(([t,a],i)=>{ if(i===3)return;
+  h+=`<div class="dot" id="pd${i}" style="left:${X(t)}px"></div>`;
+  if(i<=4||i===17) h+=`<div class="lab mono" id="pl${i}" style="left:${X(t)}px">${a}</div>`; });
+h+=`<div class="tick mono" style="left:${X(586)}px">586</div><div class="tick mono" style="left:${X(2183)}px">2,183</div>`;
+$("probes").innerHTML=h;
+let b=""; BARS.forEach(([n,v],i)=>{const x=310+i*360;
+  b+=`<div class="bar" id="b${i}" style="left:${x}px"></div><div class="barv" id="bv${i}" style="left:${x}px"></div><div class="barl" style="left:${x-40}px">${n}</div>`;});
+$("bars").innerHTML=b;
+let c=""; CHIPS.forEach(([a,ok],i)=>{c+=`<div class="chip" id="ch${i}" style="left:${360+i*210}px">${a}</div>`;}); $("chips").innerHTML=c;
+// solution rows: a calm model and a churning one (illustrative probe sequences, labelled as such on screen)
+const ROWA=[['18',0],['18',1]], ROWB=[['24',0],['20',0],['16',0],['18',0],['18',0],['18',0],['18',0],['18',1]];
+function row(id,seq,label){let s=`<div class="mono" style="position:absolute;left:0;top:-44px;font-size:24px;color:#8A93A8">${label}</div>`;
+  seq.forEach(([a,stop],i)=>{s+=`<div class="pchip" id="${id}${i}" style="left:${i*122}px">${a}</div>`;});
+  s+=`<div class="verdict" id="${id}v" style="left:${seq.length*122+30}px;top:16px"></div>`; $(id).innerHTML=s;}
+row("rowA",ROWA,"example (k0=2, α=1) · settles at once: 2 agreeing answers"); row("rowB",ROWB,"example · 3 switches first: needs 2 + 3 = 5 agreeing answers");
+let r=""; const base=790, sc=14;
+RES.forEach(([n,bb,en],i)=>{const x=250+i*300;
+  r+=`<div class="rbar" id="rb${i}" style="left:${x}px;background:#3B5B92"></div><div class="rbar" id="re${i}" style="left:${x+92}px;background:linear-gradient(180deg,#FFB547,#FF6B4A)"></div>`;
+  r+=`<div class="rval" id="rbv${i}" style="left:${x}px">${bb.toFixed(0)}%</div><div class="rval" id="rev${i}" style="left:${x+92}px">${en.toFixed(0)}%</div>`;
+  r+=`<div class="rlab" style="left:${x-34}px">${n}</div>`;});
+r+=`<div style="position:absolute;left:220px;width:1520px;top:${base}px;height:3px;background:#3B4566"></div>`;
+$("rchart").innerHTML=r;
+
+window.DURATION = TL.duration;
+window.renderAt=function(t){
+  const S={}; TL.scenes.forEach(s=>S[s.id]=s);
+  for(const s of TL.scenes){ const el=$(s.id); const on=t>=s.start&&t<s.end; el.style.display=on?"block":"none";
+    if(on) el.style.opacity = s.id==="outro" ? fi(t,s.start,0.4) : Math.min(fi(t,s.start,0.35), clamp((s.end-t)/0.35)); }
+  // subtitles
+  const sub=TL.subs.find(x=>t>=x.t0-0.15&&t<x.t1+0.25); $("sub").textContent=sub?sub.text:"";
+  $("sub").style.opacity=sub?Math.min(fi(t,sub.t0-0.15,0.15),clamp((sub.t1+0.25-t)/0.15)):0;
+
+  // ---- 1. problem
+  let s=S.problem, q=s.cues;
+  if(group($("p_a"),t,s.start,q[1])){
+    const u=t-s.start; const n=Math.round(2183*ease((u-0.3)/4.2)); $("count").textContent=Math.max(0,n).toLocaleString("en-US");
+    const k=clamp(Math.floor((u-0.3)*2.6)+1,0,12);
+    $("log").innerHTML=PROBES.slice(0,k).map(([pt,a],i)=>`<div style="opacity:${i===k-1?clamp(((u-0.3)*2.6)%1*2):1}">token ${String(pt).padStart(5," ")}  →  current answer: ${a}</div>`).join("");
+    $("log").style.opacity=1-0.6*fi(t,q[0]+2.4,0.5); rise($("p_q"),t,q[0]+2.6);
+  }
+  if(group($("p_b"),t,q[1],s.end)){
+    const u=t-q[1];
+    PROBES.forEach(([pt,a],i)=>{ if(i===3)return; const o=fi(u,0.2+(pt/2183)*3.2,0.25); const d=$("pd"+i);
+      d.style.opacity=o; d.style.background=i<4?"#5B6478":(i===4?"#FFB547":"#FF6B4A"); d.style.transform=`scale(${0.6+0.4*o})`;
+      const l=$("pl"+i); if(l){l.style.opacity=o;l.style.color=i<4?"#8A93A8":"#fff";} });
+    const w=fi(t,q[1]+4.2,0.8); $("waste").style.left=X(586)+"px"; $("waste").style.width=((X(2183)-X(586))*w)+"px"; $("waste").style.opacity=w;
+    rise($("p_73"),t,q[2]);
+  }
+  // ---- 2. context
+  s=S.context; q=s.cues;
+  if(group($("c_a"),t,s.start,q[2])){
+    BARS.forEach(([n,v],i)=>{ const g=ease((t-q[0]-0.6-i*0.25)/1.0); const hgt=5.2*v*g; $("b"+i).style.height=hgt+"px";
+      const bv=$("bv"+i); bv.style.bottom=(330+hgt+14)+"px"; bv.textContent=Math.round(v*g)+"%"; bv.style.opacity=g; });
+    rise($("c_foot"),t,q[1]);
+  }
+  if(group($("c_b"),t,q[2],s.end)){
+    CHIPS.forEach(([a,ok],i)=>{ const o=fi(t,q[2]+2.2+i*0.3,0.25); const el=$("ch"+i); const flipped=i<3&&t>q[2]+3.6;
+      el.style.opacity=o*(flipped?0.45:1); el.style.background=ok?"linear-gradient(135deg,#FFB547,#FF6B4A)":"#121935";
+      el.style.border=ok?"none":"2px solid #3B4566"; el.style.color=ok?"#0B1020":"#fff";
+      el.style.transform=`translateY(${20*(1-o)}px)`; el.style.textDecoration=flipped?"line-through":"none"; });
+    rise($("c_1in3"),t,q[2]+3.9);
+  }
+  // ---- 3. solution
+  s=S.solution; q=s.cues;
+  if(t>=s.start&&t<s.end){
+    rise($("code"),t,q[0]+0.2);
+    const rows=[["rowA",ROWA,q[1]+0.1,"Stop.","#FFB547"],["rowB",ROWB,q[1]+2.6,"Keep thinking… then stop.","#FF6B4A"]];
+    rows.forEach(([id,seq,at,msg,col])=>{ $(id).style.opacity=fi(t,at-0.3,0.3);
+      seq.forEach(([a,stop],i)=>{ const o=fi(t,at+i*0.35,0.2); const el=$(id+i); el.style.opacity=o;
+        const settled=(id==="rowA")?true:i>=3; el.style.background=stop?"linear-gradient(135deg,#FFB547,#FF6B4A)":(settled?"#1E2A50":"#121935");
+        el.style.color=stop?"#0B1020":"#fff"; el.style.border=stop?"none":"2px solid #3B4566"; });
+      const v=$(id+"v"); v.textContent=msg; v.style.color=col; const e=fi(t,at+seq.length*0.35,0.3); set(v,e,10*(1-e)); });
+  }
+  // ---- 4. results
+  s=S.results; q=s.cues;
+  if(group($("r_a"),t,s.start,q[2]+0.2)){
+    RES.forEach(([n,bb,en],i)=>{ const hard=i>=2; const at=hard?q[1]+0.2+(i-2)*0.2:q[0]+0.3+i*0.25;
+      const g=ease((t-at)/0.8); const H=v=>Math.max(0,v)*14*g;
+      $("rb"+i).style.height=H(bb)+"px"; $("rb"+i).style.top=(base-H(bb))+"px";
+      $("re"+i).style.height=H(en)+"px"; $("re"+i).style.top=(base-H(en))+"px";
+      $("rbv"+i).style.top=(base-H(bb)-38)+"px"; $("rev"+i).style.top=(base-H(en)-38)+"px";
+      $("rbv"+i).style.opacity=g; $("rev"+i).style.opacity=g; });
+  }
+  if(group($("r_b"),t,q[2]+0.2,s.end)){ rise($("stat"),t,q[2]+0.25); }
+  // ---- 5. outro
+  s=S.outro; q=s.cues;
+  if(t>=s.start){ const u=t-s.start; const l=fi(u,0.05,0.5); $("logo").style.opacity=l;
+    $("logo").style.transform=`translateX(-50%) scale(${0.94+0.06*l})`;
+    ["d1","d2","d3"].forEach((d,i)=>$(d).setAttribute("opacity",(0.35+0.25*i)*fi(u,0.15+i*0.15,0.2)));
+    $("sbar").setAttribute("opacity",fi(u,0.65,0.2));
+    rise($("o_tag"),t,q[0]+0.5); rise($("o_pc"),t,q[0]+3.2); rise($("o_url"),t,q[0]+3.6); }
+};
+renderAt(0);
+</script>
+</body></html>
