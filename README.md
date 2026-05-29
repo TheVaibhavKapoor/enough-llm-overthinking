@@ -15,8 +15,8 @@
 </p>
 
 <p align="center">
-  <a href="assets/enough-launch.mp4"><img src="assets/enough-launch.jpg" width="720" alt="Watch the 20-second launch video"></a><br>
-  <sub>▶ Click to watch the 20-second launch video</sub>
+  <a href="assets/enough-explainer.mp4"><img src="assets/enough-explainer.jpg" width="720" alt="Watch the narrated explainer"></a><br>
+  <sub>▶ <a href="assets/enough-explainer.mp4">Watch the narrated explainer (85 s)</a> · <a href="assets/enough-launch.mp4">22-second teaser</a></sub>
 </p>
 
 ---
@@ -93,8 +93,8 @@ To try it live on a free GPU, open the [Colab notebook](notebooks/enough_colab_d
 | `paper/` | The research paper (Markdown, HTML, PDF) and figures |
 | `literature/` | Review of the 5 key papers on overthinking and early exit |
 | `notebooks/` | Colab live demo |
-| `assets/` | Logo, launch video |
-| `video/` | Source of the launch video (HTML scenes, synthesized soundtrack, render script), made with the [/brag](https://github.com/latent-spaces/brag) workflow |
+| `assets/` | Logo, narrated explainer video, teaser video |
+| `video/` | Script and source of both videos: narration (Kokoro TTS), scenes, soundtrack and render scripts. See [`video/README.md`](video/README.md) |
 
 ## Data and credit
 
