@@ -33,14 +33,18 @@ We analysed **8,480 public reasoning traces** from four small open models (Qwen3
 
 | | Qwen3-0.6B | Qwen3-1.7B | Qwen3-4B | R1-Distill-1.5B |
 |---|---|---|---|---|
-| Thinking after the answer had already settled (correct traces) | **50%** | **65%** | **70%** | **58%** |
+| Thinking after the answer had already settled (mean per correct trace) | **50%** | **65%** | **70%** | **58%** |
 | Saving if you could stop exactly at that point (oracle) | 39% | 53% | 60% | 45% |
 | Saving with the best label-free rule, ≤2 pts accuracy loss (held-out) | 26% | 14% | 18% | 32% |
 | Saving with **Enough** (≤2 pts) | 13% | 8% | 15% | 32% |
+| Saving with Enough + token cap (≤2 pts, exploratory) | 19% | 11% | 10% | 36% |
+| Saving with best baseline + token cap (≤2 pts, exploratory) | **28%** | **16%** | **21%** | **37%** |
 
-* **Overthinking is big, and bigger models do it more.** Half to 70% of thinking happens after the final answer has appeared and stopped changing.
+* **Overthinking is big.** On average, half to 70% of a correct trace's thinking (47–66% of all thinking tokens) happens after the final answer has appeared and stopped changing. Among the three Qwen3 sizes the share is higher for larger models.
 * **The obvious fix leaves most of the saving on the table.** In 34–46% of traces the model agrees with itself three probes in a row on an answer it later abandons. We call this *premature agreement*, and it makes every "stop when the answer stops changing" rule conservative.
-* **Our churn-adaptive rule did not beat the best simple baseline overall** (tie on R1-Distill, worse on Qwen3). We report that plainly. It does spend **53–133 fewer tokens per problem on easy problems** than the best baseline (significant on 3 of 4 models, post hoc). Its weakness is hard problems, where it keeps thinking.
+* **Our churn-adaptive rule did not beat the best simple baseline overall** (tie on R1-Distill, worse on Qwen3). We report that plainly. It does spend **49–133 fewer tokens per problem on easy problems** than the best baseline (significant on 3 of 4 models, 53–133 tokens; post hoc). Its weakness is hard problems, where it keeps thinking.
+* 🔍 **Exploratory: a token cap helps, but it helps the baseline more.** Enough plus a cap beats the uncapped baseline on R1-Distill (35.8% vs 32.0%). But a capped consistency+confidence baseline is better still on every model, so the gain comes from the cap, not from churn adaptivity.
+* 🔍 **Exploratory: a fairer grid.** Enough's original grid did not contain the best baseline. On a wider grid that does, Enough beats the baseline on Qwen3-4B (21.2% vs 17.9%, at a slightly larger accuracy cost), ties on two models and still loses on Qwen3-0.6B.
 
 Full details, with confidence intervals, are in the [paper](paper/paper.pdf) ([markdown](paper/paper.md)).
 
@@ -70,7 +74,7 @@ while thinking:
 
 The online controller makes exactly the same decisions as the offline evaluator; a test checks this on 200 random traces.
 
-## Reproduce every number (CPU, ~2 minutes)
+## Reproduce every number (CPU, ~5 minutes)
 
 ```bash
 git clone https://github.com/TheVaibhavKapoor/enough-llm-overthinking
