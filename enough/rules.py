@@ -86,8 +86,13 @@ class Rule:
         late = ts.T >= p.get("tmin", 0)
         if self.family in ("consistency", "cons_conf"):
             need = p["k"]
-        elif self.family == "enough":
+        elif self.family == "cons_conf_cap":
+            return ((F.streak >= p["k"]) & conf_ok & late & (ts.CLS >= 0)) | (ts.T >= p["B"])
+        elif self.family in ("enough", "enough_wide"):
             need = np.minimum(p["kmax"], p["k0"] + np.floor(p["alpha"] * F.switches).astype(int))
+        elif self.family == "enough_cap":
+            need = np.minimum(p["kmax"], p["k0"] + np.floor(p["alpha"] * F.switches).astype(int))
+            return ((F.streak >= need) & conf_ok & late & (ts.CLS >= 0)) | (ts.T >= p["B"])
         elif self.family == "enough_rel":
             survived = F.since >= p["rho"] * ts.T
             return (F.streak >= p["k0"]) & survived & conf_ok & late & (ts.CLS >= 0)
@@ -100,7 +105,7 @@ class Rule:
         p = self.p
         if self.family in ("full", "fixed"):
             return None
-        if self.family in ("enough", "enough_rel"):
+        if self.family in ("enough", "enough_rel", "enough_cap", "enough_wide"):
             return np.zeros(len(F.ts), dtype=np.int64)  # counts answer switches from the start
         return np.maximum(0, F.first_index_at(p.get("tmin", 0)) - p["k"] + 1)
 
@@ -146,5 +151,17 @@ def grid() -> dict[str, list[Rule]]:
     rel = [Rule("enough_rel", (("k0", k0), ("rho", rho), ("tau", tau), ("tmin", t)))
            for k0 in (2, 3, 4) for rho in (0.3, 0.4, 0.5, 0.6, 0.7) for tau in (0.0, 0.5, 0.7, 0.9)
            for t in (0, 256, 512, 1024)]
+    # Exploratory hybrid added during validation (paper, Section 5.6): Enough on easy problems plus a
+    # fixed budget cap for hard ones, the "natural next experiment" of the Discussion.
+    cap = [Rule("enough_cap", r.params + (("B", b),)) for r in ours for b in (2048, 3072, 4096, 6144)]
+    # Fairness checks added during validation (paper, Section 5.6):
+    #  - a capped version of the strongest baseline, so the cap's benefit is not credited to Enough;
+    #  - Enough over a grid that nests cons_conf (alpha = 0, the same tau and tmin values, k0 up to 12).
+    cc_cap = [Rule("cons_conf_cap", r.params + (("B", b),)) for r in cc for b in (2048, 3072, 4096, 6144)]
+    wide = [Rule("enough_wide", (("k0", k0), ("alpha", a), ("tau", tau), ("kmax", km), ("tmin", t)))
+            for k0 in (1, 2, 3, 4, 6, 8, 10, 12) for a in (0.0, 0.25, 0.5, 1.0, 2.0)
+            for tau in (0.0, 0.5, 0.7, 0.8, 0.9, 0.95, 0.98) for km in (6, 10, 16) for t in (0, 256, 512, 1024)
+            if k0 <= km]
     return {"fixed": fixed, "consistency": cons, "cons_conf": cc, "enough": ours,
-            "enough_noconf": ours_noconf, "enough_rel": rel}
+            "enough_noconf": ours_noconf, "enough_rel": rel, "enough_cap": cap,
+            "cons_conf_cap": cc_cap, "enough_wide": wide}
