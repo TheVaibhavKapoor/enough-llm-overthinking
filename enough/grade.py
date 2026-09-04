@@ -32,7 +32,7 @@ def _symbolic_equal(a: str, b: str) -> bool:
         return False
     try:
         pa, pb = parse("$" + a + "$"), parse("$" + b + "$")
-        return bool(pa) and bool(pb) and bool(verify(pa, pb))
+        return bool(pa) and bool(pb) and bool(verify(pb, pa))   # math-verify expects (gold, answer)
     except Exception:  # noqa: BLE001 - malformed LaTeX from a cut-off probe
         return False
 
