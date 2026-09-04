@@ -39,6 +39,9 @@ def families(g):
     fam["enough"] = g["enough"]
     fam["enough_noconf"] = g["enough_noconf"]
     fam["enough_rel"] = g["enough_rel"]
+    fam["enough_cap"] = g["enough_cap"]
+    fam["best_baseline_capped"] = fam["best_baseline"] + g["cons_conf_cap"]
+    fam["enough_wide"] = g["enough_wide"]
     return fam
 
 
@@ -81,6 +84,9 @@ def main():
                 "truncated_pct": float(100 * np.mean([ts.meta[i]["truncated"] for i in np.flatnonzero(sel)])),
                 "pct_thinking_after_settle": float(100 * np.nanmean(st["frac_after"][good])) if good.any() else None,
                 "pct_settled_in_first_quarter": float(100 * np.mean(st["frac_after"][good] >= 0.75)) if good.any() else None,
+                # token-weighted share: thinking after settling / all thinking, over correct traces
+                "pct_thinking_after_settle_token_weighted": float(100 * (st["t_end"] - st["t_settle"])[good].sum()
+                                                                  / max(1, st["t_end"][good].sum())) if good.any() else None,
             }
         # Gap analysis: an oracle that stops exactly where the answer settles for good, and how often
         # k agreeing probes point to an answer the model later abandons ("premature agreement").
@@ -92,7 +98,8 @@ def main():
             agree_wrong_final = agree & (ts.CLS != final_cls[:, None])
             gap[f"premature_agreement_k{k}_pct"] = float(100 * agree_wrong_final.any(1).mean())
             agree_wrong_gold = agree & ~ts.OK & ts.OK[rows, ts.n - 1][:, None]
-            gap[f"agree_on_wrong_then_recover_k{k}_pct"] = float(100 * agree_wrong_gold.any(1).mean())
+            gap[f"agree_on_wrong_then_recover_k{k}_pct"] = float(100 * agree_wrong_gold.any(1).mean())  # of all traces
+            gap[f"agree_on_wrong_then_recover_k{k}_pct_of_correct"] = float(100 * agree_wrong_gold.any(1)[full_ok].mean())
         Ms = matrices(F, fam)
         sel_out = {}
         for tname, tol in TOLS.items():
@@ -113,6 +120,27 @@ def main():
                 "acc_diff_pts": float(100 * (res["enough"]["ok"].mean() - res["best_baseline"]["ok"].mean())),
                 "acc_diff_ci95_pts": [100 * alo, 100 * ahi],
             }
+            # exploratory: Enough with a budget cap vs the best baseline
+            lo, hi = ev.bootstrap_diff(keys, res["enough_cap"]["net"], res["best_baseline"]["net"])
+            alo, ahi = ev.bootstrap_diff(keys, res["enough_cap"]["ok"], res["best_baseline"]["ok"])
+            fam_sum["paired_cap_vs_best_baseline"] = {
+                "net_tokens_diff": float(res["enough_cap"]["net"].mean() - res["best_baseline"]["net"].mean()),
+                "net_tokens_diff_ci95": [lo, hi],
+                "acc_diff_pts": float(100 * (res["enough_cap"]["ok"].mean() - res["best_baseline"]["ok"].mean())),
+                "acc_diff_ci95_pts": [100 * alo, 100 * ahi],
+            }
+            # validation-pass fairness checks: the cap against a capped baseline, and Enough on a grid
+            # that nests cons_conf
+            for lab, a_, b_ in (("paired_cap_vs_capped_baseline", "enough_cap", "best_baseline_capped"),
+                                ("paired_wide_vs_best_baseline", "enough_wide", "best_baseline")):
+                lo, hi = ev.bootstrap_diff(keys, res[a_]["net"], res[b_]["net"])
+                alo, ahi = ev.bootstrap_diff(keys, res[a_]["ok"], res[b_]["ok"])
+                fam_sum[lab] = {
+                    "net_tokens_diff": float(res[a_]["net"].mean() - res[b_]["net"].mean()),
+                    "net_tokens_diff_ci95": [lo, hi],
+                    "acc_diff_pts": float(100 * (res[a_]["ok"].mean() - res[b_]["ok"].mean())),
+                    "acc_diff_ci95_pts": [100 * alo, 100 * ahi],
+                }
             # same comparison restricted to easy problems (GSM8K, MATH levels 1-2) and to hard ones
             for sub, subm in (("easy", np.isin(b, ("GSM8K", "MATH L1-2"))),
                               ("hard", np.isin(b, ("MATH L5", "AIME")))):
