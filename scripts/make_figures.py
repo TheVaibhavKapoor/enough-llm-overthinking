@@ -77,16 +77,17 @@ def main():
 
     # Markdown tables
     lines = []
-    lines.append("| Model | Full-thinking accuracy | Thinking tokens | % thinking after settle (correct traces) "
+    lines.append("| Model | Full-thinking accuracy | Thinking tokens | % thinking after settle (mean per correct trace / token-weighted) "
                  "| Oracle settle-stop saving | Premature agreement, k=3 | Agreed on a wrong answer, later correct, k=3 |")
     lines.append("|---|---|---|---|---|---|---|")
     for m, lab in zip(models, labels):
         M = R["models"][m]
         g = M["gap"]
         lines.append(f"| {lab} | {100 * M['full']['acc']:.1f}% | {M['full']['think_tokens']:.0f} | "
-                     f"{M['overthinking']['all']['pct_thinking_after_settle']:.1f}% | "
+                     f"{M['overthinking']['all']['pct_thinking_after_settle']:.1f}% / "
+                     f"{M['overthinking']['all']['pct_thinking_after_settle_token_weighted']:.1f}% | "
                      f"{g['oracle_settle_saving_pct']:.1f}% | {g['premature_agreement_k3_pct']:.1f}% | "
-                     f"{g['agree_on_wrong_then_recover_k3_pct']:.1f}% |")
+                     f"{g['agree_on_wrong_then_recover_k3_pct']:.1f}% of all / {g['agree_on_wrong_then_recover_k3_pct_of_correct']:.1f}% of correct |")
     t1 = "\n".join(lines)
 
     tabs = {}
@@ -97,7 +98,10 @@ def main():
             for key, name in [("fixed", "Fixed budget"), ("consistency", "Consistency"),
                               ("cons_conf", "Consistency + confidence"), ("best_baseline", "Best baseline"),
                               ("enough_noconf", "Enough, no confidence gate"), ("enough", "**Enough (ours)**"),
-                              ("enough_rel", "Enough-relative (exploratory)")]:
+                              ("enough_rel", "Enough-relative (exploratory)"),
+                              ("enough_cap", "Enough + cap (exploratory)"),
+                              ("best_baseline_capped", "Best baseline incl. capped cons+conf (exploratory)"),
+                              ("enough_wide", "Enough, wide grid (exploratory)")]:
                 s = S[key]
                 lines.append(f"| {lab} | {name} | {s['acc_change_pts']:+.2f} | {s['net_saving_pct']:.1f} |")
         tabs[tol] = "\n".join(lines)
@@ -117,6 +121,15 @@ def main():
             lo, hi = p["net_tokens_diff_ci95"]
             alo, ahi = p["acc_diff_ci95_pts"]
             lines.append(f"| {lab} | 2pt, {sub} problems only | {p['net_tokens_diff']:+.0f} [{lo:+.0f}, {hi:+.0f}] | "
+                         f"{p['acc_diff_pts']:+.2f} [{alo:+.2f}, {ahi:+.2f}] |")
+    for key, name in (("paired_cap_vs_best_baseline", "Enough + cap minus best baseline"),
+                      ("paired_cap_vs_capped_baseline", "Enough + cap minus capped best baseline"),
+                      ("paired_wide_vs_best_baseline", "Enough (wide grid) minus best baseline")):
+        for m, lab in zip(models, labels):
+            p = R["models"][m]["selection"]["2pt"][key]
+            lo, hi = p["net_tokens_diff_ci95"]
+            alo, ahi = p["acc_diff_ci95_pts"]
+            lines.append(f"| {lab} | 2pt, exploratory: {name} | {p['net_tokens_diff']:+.0f} [{lo:+.0f}, {hi:+.0f}] | "
                          f"{p['acc_diff_pts']:+.2f} [{alo:+.2f}, {ahi:+.2f}] |")
     t3 = "\n".join(lines)
 
