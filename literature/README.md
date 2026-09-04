@@ -81,7 +81,7 @@ This note reviews five papers that frame the "Enough" project. Our project studi
 
 **Limitations.** It needs access to token probabilities (logits), which many APIs and public trace datasets do not provide. It uses one fixed confidence threshold for all problems. Each check costs extra decoding at run time. Results depend on how well the model's confidence is calibrated.
 
-**How it relates to our work.** DEER is the closest method in spirit: probe for an answer mid-reasoning, then decide whether to stop. Our rules use only the probed answers (agreement and churn), not logits, so they work on public traces that lack probabilities. DEER's threshold is fixed per run. Ours adapts the required agreement to how unstable the answer has been so far.
+**How it relates to our work.** DEER is the closest method in spirit: probe for an answer mid-reasoning, then decide whether to stop. Our rules use the probed answers (agreement and churn) plus, like DEER, a confidence gate on the probed answer's probability. The gate matters: without it, Enough saves nothing at the 2-point tolerance (the `enough_noconf` ablation), so Enough is not logit-free in practice. DEER's threshold is fixed per run. Ours adapts the required agreement to how unstable the answer has been so far.
 
 ---
 
@@ -115,12 +115,17 @@ Related workshop paper: *Reasoning Without Self-Doubt: More Efficient Chain-of-T
 
 ---
 
+## Further related work
+- **Liu & Wang, "Answer Convergence as a Signal for Early Stopping in Reasoning"** (EMNLP 2025, arXiv:2506.02536). Measures how early the answer converges and proposes an unsupervised answer-consistency stop, a think-token adjustment and a learned stop from hidden states. Very close to our consistency baselines.
+- **Zhai et al., "How Much Thinking is Enough?"** (arXiv:2605.23926, 2026). Step-level redundancy of 61–93% in larger reasoning models.
+- **s1 budget forcing** (Muennighoff et al., EMNLP 2025) controls thinking length with a fixed budget, the same family as our fixed-budget baseline.
+
 ## Gap we address
 
-Prior work shows that answers often settle long before the model stops thinking (Chen et al.; Fu et al.; Yang et al.), and that unstable, switching reasoning goes with hard or failed problems (Wang et al.). But the stopping rules in use apply the same bar to every problem: a fixed number of agreeing probes (Dynasor-CoT) or a fixed confidence threshold (DEER). Methods that adapt to difficulty usually estimate it before reasoning begins or need training (Sui et al.). The DEER-style rules also need logits, which public traces often lack.
+Prior work shows that answers often settle long before the model stops thinking (Chen et al.; Fu et al.; Yang et al.), and that unstable, switching reasoning goes with hard or failed problems (Wang et al.). But the stopping rules in use apply the same bar to every problem: a fixed number of agreeing probes (Dynasor-CoT) or a fixed confidence threshold (DEER). Methods that adapt to difficulty usually estimate it before reasoning begins or need training (Sui et al.).
 
 "Enough" fills this gap with a stopping rule that:
-1. needs no labels, no training and no logits, only the probed answers;
+1. needs no labels and no training, only the probed answers and their probabilities;
 2. adapts during reasoning, using answer churn so far as a live difficulty signal, so easy problems stop sooner and hard ones keep thinking;
 3. is tested offline on public traces, so different rules can be compared fairly on the same data at no extra generation cost.
 
