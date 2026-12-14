@@ -1,0 +1,2 @@
+# Codex profile "deep" used by enough-route. Copy to ~/.codex/deep.config.toml.
+model_reasoning_effort = "high"
