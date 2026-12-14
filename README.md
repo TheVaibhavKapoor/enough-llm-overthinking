@@ -11,7 +11,7 @@
   <a href="https://colab.research.google.com/github/TheVaibhavKapoor/enough-llm-overthinking/blob/main/notebooks/enough_colab_demo.ipynb"><img alt="Open in Colab" src="https://colab.research.google.com/assets/colab-badge.svg"></a>
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-0B1020">
   <img alt="Python" src="https://img.shields.io/badge/python-3.10%2B-3B5B92">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-8%20passing-2EA043">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-17%20passing-2EA043">
 </p>
 
 <p align="center">
@@ -20,6 +20,16 @@
 </p>
 
 ---
+
+## Use it now
+
+Look at each request first, then decide how much thinking it gets:
+
+* **Your own reasoning model** (vLLM, SGLang, llama.cpp, Ollama): `enough-dynamic` learns a budget policy for *your* model from 50–200 unlabelled prompts and applies it per request. Or use `enough-budget` with the paper's best rule.
+* **Codex / Claude Code:** `enough-route --run codex "<request>"` scores the request and launches the agent at low, medium or high reasoning effort.
+* Opening this repo in Codex or Claude Code? `AGENTS.md` / `CLAUDE.md` tell the agent how to set it up for you.
+
+Commands, settings and a clear split between what the paper measured and what is extra engineering: [`setup/`](setup/README.md).
 
 ## The problem: overthinking
 
